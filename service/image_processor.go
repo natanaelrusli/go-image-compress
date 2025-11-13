@@ -8,15 +8,20 @@ import (
 	"image/png"
 
 	"github.com/natanaelrusli/go-image-compress/domain"
+	"github.com/natanaelrusli/go-image-compress/repository"
 	"github.com/nfnt/resize"
 )
 
 // ImageProcessorRepository implements domain.ImageProcessor interface
-type ImageProcessorRepository struct{}
+type ImageProcessorRepository struct {
+	imageRepository *repository.ImageRepository
+}
 
 // NewImageProcessorRepository creates a new ImageProcessorRepository instance
-func NewImageProcessorRepository() *ImageProcessorRepository {
-	return &ImageProcessorRepository{}
+func NewImageProcessorRepository(imageRepository *repository.ImageRepository) *ImageProcessorRepository {
+	return &ImageProcessorRepository{
+		imageRepository: imageRepository,
+	}
 }
 
 // DecodeImage decodes image data into ImageData
@@ -71,4 +76,8 @@ func (r *ImageProcessorRepository) EncodeImage(imgData *domain.ImageData, option
 	}
 
 	return buf.Bytes(), contentType, nil
+}
+
+func (r *ImageProcessorRepository) SaveImage(imgData *domain.ImageData) error {
+	return r.imageRepository.SaveImage(imgData)
 }

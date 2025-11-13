@@ -32,6 +32,10 @@ type CompressRequest struct {
 	Format    string
 }
 
+func (uc *CompressUseCase) SaveImage(imgData *domain.ImageData) error {
+	return uc.imageProcessor.SaveImage(imgData)
+}
+
 // Execute performs the image compression
 func (uc *CompressUseCase) Execute(req CompressRequest) (*domain.CompressionResult, error) {
 	// Read file data
@@ -62,11 +66,11 @@ func (uc *CompressUseCase) Execute(req CompressRequest) (*domain.CompressionResu
 
 	// Prepare compression options
 	options := domain.CompressionOptions{
-		Quality:      quality,
-		MaxWidth:     req.MaxWidth,
-		MaxHeight:    req.MaxHeight,
-		Format:       req.Format,
-		InputFormat:  imgData.Format,
+		Quality:     quality,
+		MaxWidth:    req.MaxWidth,
+		MaxHeight:   req.MaxHeight,
+		Format:      req.Format,
+		InputFormat: imgData.Format,
 	}
 
 	// Encode image
@@ -83,13 +87,13 @@ func (uc *CompressUseCase) Execute(req CompressRequest) (*domain.CompressionResu
 	compressionRatio := float64(compressedSize) / float64(req.Size) * 100
 
 	return &domain.CompressionResult{
-		ImageData:       encodedData,
-		ContentType:     contentType,
-		Filename:        filename,
-		OriginalSize:    req.Size,
-		CompressedSize:  compressedSize,
+		ImageData:        encodedData,
+		ContentType:      contentType,
+		Filename:         filename,
+		OriginalSize:     req.Size,
+		CompressedSize:   compressedSize,
 		CompressionRatio: compressionRatio,
-		OriginalFormat:  imgData.Format,
+		OriginalFormat:   imgData.Format,
 	}, nil
 }
 
@@ -108,4 +112,3 @@ func (uc *CompressUseCase) generateFilename(originalFilename, outputFormat strin
 
 	return fmt.Sprintf("compressed_%s.%s", baseName, fileExt)
 }
-

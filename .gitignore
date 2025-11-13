@@ -48,3 +48,7 @@ build-errors.log
 *.webp
 !example.jpg
 
+# Turso DB
+image-compress.db
+image-compress.db-wal
+

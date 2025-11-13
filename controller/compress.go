@@ -1,9 +1,14 @@
 package controller
 
 import (
+	"bytes"
+	"image"
+	"image/jpeg"
+	"image/png"
 	"strconv"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/natanaelrusli/go-image-compress/domain"
 	"github.com/natanaelrusli/go-image-compress/dto"
 	"github.com/natanaelrusli/go-image-compress/errors"
 	"github.com/natanaelrusli/go-image-compress/usecase"
@@ -86,6 +91,34 @@ func (ctrl *CompressController) Compress(c *fiber.Ctx) error {
 			dto.NewErrorResponse(errors.BadRequest, err.Error(), fiber.StatusBadRequest),
 		)
 	}
+
+	// Decode the encoded image bytes back to image.Image for saving
+	reader := bytes.NewReader(result.ImageData)
+	var decodedImg image.Image
+	var format string
+	switch result.ContentType {
+	case "image/png":
+		decodedImg, err = png.Decode(reader)
+		format = "png"
+	case "image/jpeg":
+		decodedImg, err = jpeg.Decode(reader)
+		format = "jpeg"
+	default:
+		return c.Status(fiber.StatusInternalServerError).JSON(
+			dto.NewErrorResponse(errors.InternalServerError, "Unsupported image format for saving", fiber.StatusInternalServerError),
+		)
+	}
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(
+			dto.NewErrorResponse(errors.InternalServerError, "Failed to decode image for saving", fiber.StatusInternalServerError),
+		)
+	}
+
+	err = ctrl.compressUseCase.SaveImage(&domain.ImageData{
+		Image:    decodedImg,
+		Format:   format,
+		FileName: result.Filename,
+	})
 
 	// Set response headers
 	dto.SetCompressionResponseHeaders(c, result)

@@ -6,6 +6,8 @@ import (
 
 	"github.com/natanaelrusli/go-image-compress/constant"
 	"github.com/natanaelrusli/go-image-compress/controller"
+	"github.com/natanaelrusli/go-image-compress/database"
+	"github.com/natanaelrusli/go-image-compress/repository"
 	"github.com/natanaelrusli/go-image-compress/service"
 	"github.com/natanaelrusli/go-image-compress/usecase"
 
@@ -15,8 +17,15 @@ import (
 )
 
 func main() {
+	db, err := database.InitTursoDB()
+	if err != nil {
+		log.Fatalf("Failed to initialize DB: %v", err)
+	}
+	defer db.Close()
+
 	// Initialize dependencies (Dependency Injection)
-	imageProcessor := service.NewImageProcessorRepository()
+	imageRepository := repository.NewImageRepository(db)
+	imageProcessor := service.NewImageProcessorRepository(imageRepository)
 	compressUseCase := usecase.NewCompressUseCase(imageProcessor)
 	compressController := controller.NewCompressController(compressUseCase)
 
