@@ -11,18 +11,18 @@ import (
 	"github.com/natanaelrusli/go-image-compress/domain"
 	"github.com/natanaelrusli/go-image-compress/dto"
 	"github.com/natanaelrusli/go-image-compress/errors"
-	"github.com/natanaelrusli/go-image-compress/usecase"
+	"github.com/natanaelrusli/go-image-compress/service"
 )
 
 // CompressController handles HTTP requests for image compression
 type CompressController struct {
-	compressUseCase *usecase.CompressUseCase
+	imageProcessorService *service.ImageProcessorService
 }
 
 // NewCompressController creates a new CompressController instance
-func NewCompressController(compressUseCase *usecase.CompressUseCase) *CompressController {
+func NewCompressController(imageProcessorService *service.ImageProcessorService) *CompressController {
 	return &CompressController{
-		compressUseCase: compressUseCase,
+		imageProcessorService: imageProcessorService,
 	}
 }
 
@@ -74,8 +74,7 @@ func (ctrl *CompressController) Compress(c *fiber.Ctx) error {
 	}
 	defer src.Close()
 
-	// Execute use case
-	req := usecase.CompressRequest{
+	req := dto.CompressRequest{
 		File:      src,
 		Filename:  file.Filename,
 		Size:      file.Size,
@@ -85,7 +84,8 @@ func (ctrl *CompressController) Compress(c *fiber.Ctx) error {
 		Format:    outputFormat,
 	}
 
-	result, err := ctrl.compressUseCase.Execute(req)
+	result, err := ctrl.imageProcessorService.Execute(req)
+
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(
 			dto.NewErrorResponse(errors.BadRequest, err.Error(), fiber.StatusBadRequest),
@@ -114,7 +114,7 @@ func (ctrl *CompressController) Compress(c *fiber.Ctx) error {
 		)
 	}
 
-	err = ctrl.compressUseCase.SaveImage(&domain.ImageData{
+	err = ctrl.imageProcessorService.SaveImage(&domain.ImageData{
 		Image:    decodedImg,
 		Format:   format,
 		FileName: result.Filename,

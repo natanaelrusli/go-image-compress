@@ -9,7 +9,6 @@ import (
 	"github.com/natanaelrusli/go-image-compress/database"
 	"github.com/natanaelrusli/go-image-compress/repository"
 	"github.com/natanaelrusli/go-image-compress/service"
-	"github.com/natanaelrusli/go-image-compress/usecase"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
@@ -25,9 +24,8 @@ func main() {
 
 	// Initialize dependencies (Dependency Injection)
 	imageRepository := repository.NewImageRepository(db)
-	imageProcessor := service.NewImageProcessorRepository(imageRepository)
-	compressUseCase := usecase.NewCompressUseCase(imageProcessor)
-	compressController := controller.NewCompressController(compressUseCase)
+	imageProcessorService := service.NewImageProcessorRepository(imageRepository)
+	compressController := controller.NewCompressController(imageProcessorService)
 
 	// Initialize Fiber app
 	app := fiber.New(fiber.Config{
