@@ -1,10 +1,11 @@
 package controller
 
 import (
-	"fmt"
 	"strconv"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/natanaelrusli/go-image-compress/dto"
+	"github.com/natanaelrusli/go-image-compress/errors"
 	"github.com/natanaelrusli/go-image-compress/usecase"
 )
 
@@ -22,19 +23,18 @@ func NewCompressController(compressUseCase *usecase.CompressUseCase) *CompressCo
 
 // Compress handles the POST /compress endpoint
 func (ctrl *CompressController) Compress(c *fiber.Ctx) error {
-	// Parse multipart form
 	file, err := c.FormFile("image")
 	if err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "No image file provided",
-		})
+		return c.Status(fiber.StatusBadRequest).JSON(
+			dto.NewErrorResponse(errors.BadRequest, "No image file provided", fiber.StatusBadRequest),
+		)
 	}
 
-	// Parse compression options
+	// Parse compression options with default values
 	qualityStr := c.FormValue("quality", "85")
 	maxWidthStr := c.FormValue("maxWidth", "0")
 	maxHeightStr := c.FormValue("maxHeight", "0")
-	outputFormat := c.FormValue("format", "jpeg")
+	outputFormat := c.FormValue("format", "png")
 
 	// Parse quality
 	quality, err := strconv.Atoi(qualityStr)
@@ -44,15 +44,28 @@ func (ctrl *CompressController) Compress(c *fiber.Ctx) error {
 
 	// Parse dimensions
 	var maxWidth, maxHeight uint
-	fmt.Sscanf(maxWidthStr, "%d", &maxWidth)
-	fmt.Sscanf(maxHeightStr, "%d", &maxHeight)
+	maxWidth64, err := strconv.ParseUint(maxWidthStr, 10, 32)
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(
+			dto.NewErrorResponse(errors.BadRequest, "Invalid maxWidth", fiber.StatusBadRequest),
+		)
+	}
+	maxWidth = uint(maxWidth64)
+
+	maxHeight64, err := strconv.ParseUint(maxHeightStr, 10, 32)
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(
+			dto.NewErrorResponse(errors.BadRequest, "Invalid maxHeight", fiber.StatusBadRequest),
+		)
+	}
+	maxHeight = uint(maxHeight64)
 
 	// Open uploaded file
 	src, err := file.Open()
 	if err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "Failed to open uploaded file",
-		})
+		return c.Status(fiber.StatusInternalServerError).JSON(
+			dto.NewErrorResponse(errors.InternalServerError, "Failed to open file", fiber.StatusInternalServerError),
+		)
 	}
 	defer src.Close()
 
@@ -69,18 +82,13 @@ func (ctrl *CompressController) Compress(c *fiber.Ctx) error {
 
 	result, err := ctrl.compressUseCase.Execute(req)
 	if err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": err.Error(),
-		})
+		return c.Status(fiber.StatusBadRequest).JSON(
+			dto.NewErrorResponse(errors.BadRequest, err.Error(), fiber.StatusBadRequest),
+		)
 	}
 
 	// Set response headers
-	c.Set("Content-Type", result.ContentType)
-	c.Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s\"", result.Filename))
-	c.Set("X-Original-Size", fmt.Sprintf("%d", result.OriginalSize))
-	c.Set("X-Compressed-Size", fmt.Sprintf("%d", result.CompressedSize))
-	c.Set("X-Compression-Ratio", fmt.Sprintf("%.2f%%", result.CompressionRatio))
-	c.Set("X-Original-Format", result.OriginalFormat)
+	dto.SetCompressionResponseHeaders(c, result)
 
 	return c.Send(result.ImageData)
 }
